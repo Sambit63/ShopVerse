@@ -1,47 +1,30 @@
-import { Routes, Route } from "react-router-dom";
+import { useContext } from "react";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import Home from "../pages/Home/Home";
 import Login from "../pages/Login/Login";
-// 1. Import your newly created Products page component
-import Products from "../components/ProductCard/Products"; // Make sure this path matches your file structure!
+import Products from "../components/ProductCard/Products";
 import Map from "../pages/Home/components/Map/Map";
-
-// import Cart from "../pages/Cart/Cart";
-// import Wishlist from "../pages/Wishlist/Wishlist";
-// import Category from "../pages/Category/Category";
-// import ProductDetails from "../pages/ProductDetails/ProductDetails";
-// import AIAssistant from "../pages/AIAssistant/AIAssistant";
-// import Profile from "../pages/Profile/Profile";
-// import Orders from "../pages/Orders/Orders";
-// import NotFound from "../pages/NotFound/NotFound";
+import AuthContext from "../context/AuthContext";
 
 const AllRoutes = () => {
+  const { state } = useContext(AuthContext) || {};
+  const isLoggedIn = state?.isAuthenticated;
+
   return (
     <Routes>
       <Route path="/" element={<Home />} />
 
-      <Route path="/login" element={<Login />} />
+      {/* Redirect away from login if already authenticated */}
+      <Route
+        path="/login"
+        element={isLoggedIn ? <Navigate to="/" replace /> : <Login />}
+      />
 
       {/* Category-wise Products Page */}
       <Route path="/products/:categorySlug" element={<Products />} />
       <Route path="/category/:categorySlug" element={<Products />} />
       <Route path="/map" element={<Map />} />
-
-      {/* <Route path="/cart" element={<Cart />} /> */}
-
-      {/* <Route path="/wishlist" element={<Wishlist />} /> */}
-
-      {/* <Route path="/category/:categoryName" element={<Category />} /> */}
-
-      {/* <Route path="/product/:productId" element={<ProductDetails />} /> */}
-
-      {/* <Route path="/ai" element={<AIAssistant />} />
-
-      <Route path="/profile" element={<Profile />} />
-
-      <Route path="/orders" element={<Orders />} /> */}
-
-      {/* <Route path="*" element={<NotFound />} /> */}
     </Routes>
   );
 };

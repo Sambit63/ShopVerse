@@ -1,32 +1,39 @@
-import { useReducer, useEffect, useState } from "react"; // 1. Import useState
+import { useReducer, useEffect, useState } from "react";
 
 import AuthContext from "./AuthContext";
 import { authReducer, initialState } from "./AuthReducer";
-
 import { axiosInstance } from "../services/api";
+import { setToken, clearToken } from "../services/tokenManager";
 
 const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
-  
-  // 2. Add dynamic modal state globally inside context
   const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
     if (state.token) {
       axiosInstance.defaults.headers.common["Authorization"] =
         `Bearer ${state.token}`;
+      setToken(state.token);
     } else {
       delete axiosInstance.defaults.headers.common["Authorization"];
+      clearToken();
     }
   }, [state.token]);
+
+  // Automatically dismiss login modal if user becomes authenticated
+  useEffect(() => {
+    if (state.isAuthenticated && showLogin) {
+      setShowLogin(false);
+    }
+  }, [state.isAuthenticated, showLogin]);
 
   return (
     <AuthContext.Provider
       value={{
         state,
         dispatch,
-        showLogin,       // 3. Expose state
-        setShowLogin,    // 4. Expose modifier function
+        showLogin,
+        setShowLogin,
       }}
     >
       {children}

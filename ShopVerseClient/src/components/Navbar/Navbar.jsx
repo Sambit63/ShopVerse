@@ -20,6 +20,7 @@ import {
   FaShoppingBasket,
   FaGamepad,
   FaFolderOpen,
+  FaSignOutAlt,
 } from "react-icons/fa";
 
 import "./Navbar.css";
@@ -62,12 +63,15 @@ const getCategoryIcon = (name) => {
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const dropdownRef = useRef(null);
+  const userMenuRef = useRef(null);
 
-  // Consume both auth state and the modal setter from context
-  const { state, showLogin, setShowLogin } = useContext(AuthContext) || {};
-  const { theme, toggleTheme, isDark } = useTheme();
+  // Consume both auth state, dispatch, and the modal setter from context
+  const { state, dispatch, showLogin, setShowLogin } =
+    useContext(AuthContext) || {};
+  const { toggleTheme, isDark } = useTheme();
   const isLoggedIn = state?.isAuthenticated;
   const navigate = useNavigate();
 
@@ -79,6 +83,15 @@ const Navbar = () => {
     } else {
       setShowLogin(true);
     }
+  };
+
+  const handleLogout = () => {
+    if (dispatch) {
+      dispatch({ type: "LOGOUT" });
+    }
+    setUserDropdownOpen(false);
+    setMenuOpen(false);
+    navigate("/");
   };
 
   useEffect(() => {
@@ -97,11 +110,14 @@ const Navbar = () => {
     fetchCategories();
   }, []);
 
-  // Close dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setCategoryOpen(false);
+      }
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setUserDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -190,21 +206,99 @@ const Navbar = () => {
               aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
               title={`Switch to ${isDark ? "light" : "dark"} mode`}
             >
-              <div className={`theme-toggle-track ${isDark ? "dark" : "light"}`}>
+              <div
+                className={`theme-toggle-track ${isDark ? "dark" : "light"}`}
+              >
                 <span className="theme-toggle-thumb">
-                  {isDark ? <FaSun className="icon-sun" /> : <FaMoon className="icon-moon" />}
+                  {isDark ? (
+                    <FaSun className="icon-sun" />
+                  ) : (
+                    <FaMoon className="icon-moon" />
+                  )}
                 </span>
               </div>
             </button>
 
-            {/* Login - Toggles global state now */}
-            <button
-              className="icon-link login-button"
-              onClick={() => setShowLogin(true)}
-            >
-              <FaUser />
-              <span>Login</span>
-            </button>
+            {/* Conditional User Profile Dropdown OR Login Button */}
+            {isLoggedIn ? (
+              <div
+                className="user-menu-dropdown"
+                ref={userMenuRef}
+                onMouseEnter={() => setUserDropdownOpen(true)}
+                onMouseLeave={() => setUserDropdownOpen(false)}
+              >
+                <button
+                  type="button"
+                  className="user-profile-btn"
+                  onClick={() => setUserDropdownOpen((prev) => !prev)}
+                  aria-expanded={userDropdownOpen}
+                >
+                  <div className="user-avatar-badge">
+                    {state.user?.name ? (
+                      state.user.name.charAt(0).toUpperCase()
+                    ) : (
+                      <FaUser />
+                    )}
+                  </div>
+                  <span className="user-display-name">
+                    {state.user?.name || "Account"}
+                  </span>
+                  <FaChevronDown
+                    className={`down-icon ${userDropdownOpen ? "rotate" : ""}`}
+                  />
+                </button>
+
+                {userDropdownOpen && (
+                  <div className="nav-dropdown-menu user-dropdown-content">
+                    <div className="user-dropdown-header">
+                      <div className="user-header-avatar">
+                        {state.user?.name ? (
+                          state.user.name.charAt(0).toUpperCase()
+                        ) : (
+                          <FaUser />
+                        )}
+                      </div>
+                      <div className="user-header-details">
+                        <span className="user-header-name">
+                          {state.user?.name || "User"}
+                        </span>
+                        <span className="user-header-email">
+                          {state.user?.email || ""}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="dropdown-divider" />
+
+                    <Link
+                      to="/wishlist"
+                      className="nav-dropdown-item"
+                      onClick={() => setUserDropdownOpen(false)}
+                    >
+                      <FaHeart className="cat-icon" />
+                      <span>My Wishlist</span>
+                    </Link>
+
+                    <button
+                      type="button"
+                      className="nav-dropdown-item logout-dropdown-item"
+                      onClick={handleLogout}
+                    >
+                      <FaSignOutAlt className="cat-icon logout-icon" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                className="icon-link login-button"
+                onClick={() => setShowLogin(true)}
+              >
+                <FaUser />
+                <span>Login</span>
+              </button>
+            )}
           </nav>
 
           {/* Mobile Quick Action Buttons (Visible on Mobile) */}
@@ -216,13 +310,25 @@ const Navbar = () => {
               onClick={toggleTheme}
               aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
             >
-              {isDark ? <FaSun className="icon-sun-mobile" /> : <FaMoon className="icon-moon-mobile" />}
+              {isDark ? (
+                <FaSun className="icon-sun-mobile" />
+              ) : (
+                <FaMoon className="icon-moon-mobile" />
+              )}
             </button>
 
-            <Link to="/wishlist" className="mobile-icon-link" aria-label="Wishlist">
+            <Link
+              to="/wishlist"
+              className="mobile-icon-link"
+              aria-label="Wishlist"
+            >
               <FaHeart />
             </Link>
-            <Link to="/cart" className="mobile-icon-link cart-link" aria-label="Cart">
+            <Link
+              to="/cart"
+              className="mobile-icon-link cart-link"
+              aria-label="Cart"
+            >
               <FaShoppingCart />
               <span className="cart-badge">2</span>
             </Link>
@@ -313,25 +419,58 @@ const Navbar = () => {
             </span>
             <div className={`theme-toggle-track ${isDark ? "dark" : "light"}`}>
               <span className="theme-toggle-thumb">
-                {isDark ? <FaSun className="icon-sun" /> : <FaMoon className="icon-moon" />}
+                {isDark ? (
+                  <FaSun className="icon-sun" />
+                ) : (
+                  <FaMoon className="icon-moon" />
+                )}
               </span>
             </div>
           </div>
 
-          <button
-            className="mobile-login-btn"
-            onClick={() => {
-              setMenuOpen(false);
-              setShowLogin(true); // Toggles global state
-            }}
-          >
-            Login
-          </button>
+          {/* Conditional Mobile User Section OR Login Button */}
+          {isLoggedIn ? (
+            <div className="mobile-user-section">
+              <div className="mobile-user-card">
+                <div className="mobile-user-avatar">
+                  {state.user?.name ? (
+                    state.user.name.charAt(0).toUpperCase()
+                  ) : (
+                    <FaUser />
+                  )}
+                </div>
+                <div className="mobile-user-info">
+                  <span className="mobile-user-name">
+                    {state.user?.name || "Account"}
+                  </span>
+                  <span className="mobile-user-email">
+                    {state.user?.email || ""}
+                  </span>
+                </div>
+              </div>
+              <button className="mobile-logout-btn" onClick={handleLogout}>
+                <FaSignOutAlt />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              className="mobile-login-btn"
+              onClick={() => {
+                setMenuOpen(false);
+                setShowLogin(true);
+              }}
+            >
+              Login
+            </button>
+          )}
         </div>
       </header>
 
-      {/* Login Modal */}
-      {showLogin && <Login onClose={() => setShowLogin(false)} />}
+      {/* Login Modal - only shown if NOT logged in */}
+      {!isLoggedIn && showLogin && (
+        <Login onClose={() => setShowLogin(false)} />
+      )}
     </>
   );
 };
